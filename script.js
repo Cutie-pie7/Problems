@@ -393,7 +393,7 @@ function captcha() {
           say("WHY DID YOU SELECT THAT ONE?");
         }
       };
-    });
+    };
 
  t.onpaste=e=>{
   e.preventDefault();
@@ -430,7 +430,7 @@ function captcha() {
    fail('Honesty check failed. Type it exactly.');
   }
  };
-}
+
 
 function pledge() {
     let helped = 0;
