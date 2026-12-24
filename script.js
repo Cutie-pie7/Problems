@@ -1,3 +1,172 @@
+// ================= AUDIO ENGINE =================
+
+let audioContext = null;
+let masterVolume = 0.35;
+let muted = false;
+
+function unlockAudio() {
+    if (!audioContext) {
+        audioContext = new (
+            window.AudioContext || window.webkitAudioContext
+        )();
+    }
+
+    if (audioContext.state === "suspended") {
+        audioContext.resume();
+    }
+}
+
+function tone(frequency, duration, type = "square", volume = 0.15, delay = 0) {
+    if (muted) return;
+
+    unlockAudio();
+
+    const oscillator = audioContext.createOscillator();
+    const gain = audioContext.createGain();
+
+    oscillator.type = type;
+    oscillator.frequency.setValueAtTime(
+        frequency,
+        audioContext.currentTime + delay
+    );
+
+    gain.gain.setValueAtTime(
+        volume * masterVolume,
+        audioContext.currentTime + delay
+    );
+
+    gain.gain.exponentialRampToValueAtTime(
+        0.001,
+        audioContext.currentTime + delay + duration
+    );
+
+    oscillator.connect(gain);
+    gain.connect(audioContext.destination);
+
+    oscillator.start(audioContext.currentTime + delay);
+    oscillator.stop(audioContext.currentTime + delay + duration);
+}
+
+function playSound(name) {
+    if (muted) return;
+
+    switch (name) {
+        case "hover":
+            tone(700, 0.04, "square", 0.04);
+            break;
+
+        case "click":
+            tone(300, 0.07, "square", 0.12);
+            break;
+
+        case "slider":
+            tone(500, 0.025, "square", 0.035);
+            break;
+
+        case "correct":
+            tone(600, 0.09);
+            tone(900, 0.12, "square", 0.12, 0.09);
+            break;
+
+        case "error":
+            tone(180, 0.2, "sawtooth", 0.16);
+            tone(120, 0.25, "sawtooth", 0.12, 0.12);
+            break;
+
+        case "detect":
+            tone(850, 0.08, "sine", 0.12);
+            break;
+
+        case "type":
+            tone(450 + Math.random() * 150, 0.025, "square", 0.035);
+            break;
+
+        case "paste":
+            tone(150, 0.12, "sawtooth", 0.12);
+            tone(90, 0.18, "square", 0.1, 0.1);
+            break;
+
+        case "check":
+            tone(650, 0.05, "square", 0.1);
+            break;
+
+        case "uncheck":
+            tone(250, 0.15, "sawtooth", 0.12);
+            break;
+
+        case "captchaSelect":
+            tone(750, 0.05, "square", 0.08);
+            break;
+
+        case "refresh":
+            tone(900, 0.08, "sawtooth", 0.1);
+            tone(300, 0.18, "sawtooth", 0.1, 0.1);
+            break;
+
+        case "captchaFail":
+            tone(220, 0.2, "sawtooth", 0.15);
+            tone(160, 0.25, "sawtooth", 0.15, 0.15);
+            break;
+
+        case "captchaPass":
+            tone(500, 0.1);
+            tone(700, 0.1, "square", 0.12, 0.12);
+            tone(1000, 0.18, "square", 0.12, 0.24);
+            break;
+
+        case "uploadTick":
+            tone(400, 0.05, "sine", 0.07);
+            break;
+
+        case "uploadDone":
+            tone(500, 0.12);
+            tone(750, 0.12, "square", 0.12, 0.13);
+            tone(1000, 0.2, "square", 0.12, 0.26);
+            break;
+
+        case "expire":
+            tone(400, 0.3, "sawtooth", 0.15);
+            tone(250, 0.4, "sawtooth", 0.15, 0.2);
+            tone(100, 0.6, "sawtooth", 0.15, 0.45);
+            break;
+
+        case "movement":
+            tone(900, 0.12, "square", 0.12);
+            tone(500, 0.15, "square", 0.12, 0.15);
+            break;
+
+        case "alarm":
+            tone(700, 0.15, "square", 0.12);
+            tone(450, 0.15, "square", 0.12, 0.18);
+            break;
+
+        case "escape":
+            tone(300, 0.08, "sawtooth", 0.1);
+            tone(650, 0.08, "sawtooth", 0.1, 0.08);
+            break;
+
+        case "dialog":
+            tone(250, 0.25, "sawtooth", 0.12);
+            tone(400, 0.3, "sawtooth", 0.12, 0.2);
+            break;
+
+        case "cancel":
+            tone(300, 0.15, "square", 0.12);
+            tone(180, 0.25, "square", 0.12, 0.15);
+            break;
+
+        case "reveal":
+            tone(300, 0.2, "sawtooth", 0.12);
+            tone(500, 0.2, "square", 0.12, 0.2);
+            tone(800, 0.35, "square", 0.12, 0.4);
+            break;
+    }
+}
+
+// Unlock audio after the first user interaction.
+document.addEventListener("pointerdown", unlockAudio, { once: true });
+document.addEventListener("keydown", unlockAudio, { once: true });
+
 const $ = (s) => document.querySelector(s);
 
 let left = 300;
@@ -88,7 +257,10 @@ function roll() {
         $("#d").textContent = r.value;
     };
 
-    r.oninput = paint;
+    r.oninput = () => {
+    paint();
+    playSound("slider");
+};
 
     r.onchange = () => {
         if (!slipped && typed.length % 2) {
@@ -144,6 +316,7 @@ function upload() {
 
     fileInput.onchange = () => {
         selectedFile = fileInput.files[0];
+        if (selectedFile) playSound("detect");
 
         if (selectedFile) {
             $("#filename").textContent = selectedFile.name;
@@ -165,6 +338,7 @@ function upload() {
 
         interval = setInterval(() => {
             progress += Math.floor(Math.random() * 15) + 5;
+            playSound("uploadTick");
 
             if (progress >= 100) {
                 progress = 100;
@@ -172,6 +346,7 @@ function upload() {
 
                 $("#progress").textContent = "100%";
                 $("#status").textContent = "UPLOAD COMPLETE. FILE ACCEPTED.";
+                playSound("uploadDone");
 
                 say("WE HAVE RECEIVED YOUR FILE. THANK YOU.");
                 later(pledge, 1500);
@@ -204,11 +379,13 @@ function pledge() {
     const t = $("#t");
 
     t.onpaste = (e) => {
-        e.preventDefault();
-        say("Nice try.");
-    };
+    e.preventDefault();
+    playSound("paste");
+    say("Nice try.");
+};
 
     t.oninput = () => {
+        playSound("type");
         if (t.value.length < 15) {
             armed = true;
         } else if (armed && helped < 2) {
@@ -231,6 +408,7 @@ function pledge() {
     $("#n").onclick = () => {
         if (t.value.trim().toLowerCase() === "i did this myself") {
             say("DECLARATION ACCEPTED. WE WILL VERIFY THAT.");
+            playSound("correct");
             later(terms, 1500);
         } else {
             fail("Honesty check failed. Type it exactly.");
@@ -255,11 +433,13 @@ function terms() {
     const c = $("#c");
 
     c.onchange = () => {
+        if (c.checked) playSound("check");
         if (c.checked && n < 4) {
             n++;
 
             later(() => {
                 c.checked = false;
+                playSound("uncheck");
 
                 say([
                     "AGREEMENT REJECTED.",
@@ -274,6 +454,7 @@ function terms() {
     $("#n").onclick = () => {
         if (c.checked) {
             say("AGREEMENT RECORDED.");
+            playSound("correct");
             later(captcha, 1200);
         } else {
             fail("YOU MUST ACCEPT THE AGREEMENT.");
@@ -396,24 +577,21 @@ function captcha() {
 
             tile.onclick = () => {
                 if (locked) return;
-
-                if (selected.has(img.name)) {
-                    selected.delete(img.name);
-                    tile.classList.remove("selected");
-                } else {
-                    selected.add(img.name);
-                    tile.classList.add("selected");
-                }
-
-                $("#captchaStatus").textContent =
-                    selected.size + " IMAGES SELECTED.";
-            };
-
+    if (selected.has(img.name)) {
+        selected.delete(img.name);
+        tile.classList.remove("selected");
+    } else {
+        selected.add(img.name);
+        tile.classList.add("selected");
+        playSound("captchaSelect");
+    }
+};
             grid.appendChild(tile);
         });
 
         $("#refreshCaptcha").onclick = () => {
             if (locked) return;
+            playSound("refresh");
 
             createRound();
             render();
@@ -440,6 +618,7 @@ function captcha() {
             answer.every((name, i) => name === expected[i]);
 
         if (!passed) {
+            playSound("captchaFail");
             selected.clear();
 
             say([
@@ -455,6 +634,7 @@ function captcha() {
         }
 
         locked = true;
+        playSound("captchaPass");
         say("ANSWER ACCEPTED. DO NOT CELEBRATE.");
 
         later(() => {
@@ -485,6 +665,7 @@ function captcha() {
 // SESSION EXPIRATION
 
 function expire() {
+    playSound("expire");
     show(
         "SESSION TERMINATED",
         '<p>Your session has expired. Your progress has been erased. We will remember this attempt.</p>' +
@@ -498,6 +679,7 @@ function expire() {
 // MOVEMENT VERIFICATION
 
 function still() {
+    playSound("movement");
     let s = 6;
     let resets = 0;
 
