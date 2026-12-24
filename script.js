@@ -641,19 +641,13 @@ function captcha() {
             round++;
 
             if (round < challenges.length) {
-                locked = false;
-                createRound();
-                render();
-            } else {
-                say("ALL FOUR CHALLENGES COMPLETE.");
-
-                if (!expired) {
-                    expired = true;
-                    later(expire, 1500);
-                } else {
-                    later(still, 1500);
-                }
-            }
+    locked = false;
+    createRound();
+    render();
+} else {
+    say("ALL FOUR CHALLENGES COMPLETE.");
+    later(still, 1500);
+}
         }, 1200);
     }
 
@@ -728,6 +722,7 @@ function still() {
 }
 
 
+
 // FINAL SUBMISSION
 
 function submit() {
@@ -753,6 +748,7 @@ function submit() {
     };
 
     const flee = () => {
+        playSound("escape");
         dodges++;
 
         b.style.left = Math.random() * 70 + "%";
@@ -790,6 +786,7 @@ function submit() {
         if (dodges < 12) {
             flee();
         } else {
+            playSound("dialog");
             $("#ask").showModal();
         }
     };
@@ -816,22 +813,18 @@ setInterval(() => {
 
 $("#a").onclick = () => {
     $("#ask").close();
-    fail("SUBMISSION CANCELLED. WE WILL TRY AGAIN.");
+    playSound("correct");
+    reveal();
 };
 
 $("#b").onclick = () => {
-    if (!sure++) {
-        $("#ask b").textContent =
-            "WOULD YOU LIKE TO UNDO NOT CANCELLING?";
-
-        $("#ask").append($("#a"));
-    } else {
-        reveal();
-    }
+    $("#ask").close();
+    playSound("cancel");
+    say("SUBMISSION NOT CONFIRMED. TAKE YOUR TIME.");
 };
 
 
-// ENDING
+// SUCCESS SCREEN
 
 function reveal() {
     run++;
@@ -844,18 +837,22 @@ function reveal() {
         $("#ask").close();
     }
 
+    playSound("reveal");
+
     $("#stage").innerHTML =
-        `<div class="stamp">NOT SUBMITTED</div>
-        <h2>IT WAS A PRANK.</h2>
-        <p><b>Nothing was uploaded. Open your college's real portal and submit your assignment now.</b></p>
-        <p>You spent ${Math.floor((Date.now() - start) / 1000)} seconds here,
-        chased the button ${dodges} times and got rejected ${fails} times.</p>
-        <button id="again">SUFFER AGAIN</button>`;
+        `<div class="stamp">SUBMITTED</div>
+        <h2>SUBMISSION CONFIRMED.</h2>
+        <p>Your assignment submission process is complete.</p>
+        <p>You spent ${Math.floor((Date.now() - start) / 1000)} seconds,
+        chased the button ${dodges} times and encountered ${fails} errors.</p>
+        <p><b>DEMO NOTICE:</b> This prototype does not actually send files to a server.</p>
+        <button id="again">RESTART DEMO</button>`;
 
     say("");
 
     $("#again").onclick = begin;
 }
+
 
 
 // START / RESTART
