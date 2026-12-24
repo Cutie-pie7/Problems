@@ -507,8 +507,8 @@ function captcha() {
         },
         {
             title: "CHALLENGE 04 / 04",
-            question: "SELECT ALL IMAGES CONTAINING A FACE, HUMAN OR OTHERWISE.",
-            key: "face"
+            question: "SELECT ALL IMAGES CONTAINING A FACE OR HUMAN.",
+            key: "face || human"
         }
     ];
 
