@@ -1,172 +1,3 @@
-// ================= AUDIO ENGINE =================
-
-let audioContext = null;
-let masterVolume = 0.35;
-let muted = false;
-
-function unlockAudio() {
-    if (!audioContext) {
-        audioContext = new (
-            window.AudioContext || window.webkitAudioContext
-        )();
-    }
-
-    if (audioContext.state === "suspended") {
-        audioContext.resume();
-    }
-}
-
-function tone(frequency, duration, type = "square", volume = 0.15, delay = 0) {
-    if (muted) return;
-
-    unlockAudio();
-
-    const oscillator = audioContext.createOscillator();
-    const gain = audioContext.createGain();
-
-    oscillator.type = type;
-    oscillator.frequency.setValueAtTime(
-        frequency,
-        audioContext.currentTime + delay
-    );
-
-    gain.gain.setValueAtTime(
-        volume * masterVolume,
-        audioContext.currentTime + delay
-    );
-
-    gain.gain.exponentialRampToValueAtTime(
-        0.001,
-        audioContext.currentTime + delay + duration
-    );
-
-    oscillator.connect(gain);
-    gain.connect(audioContext.destination);
-
-    oscillator.start(audioContext.currentTime + delay);
-    oscillator.stop(audioContext.currentTime + delay + duration);
-}
-
-function playSound(name) {
-    if (muted) return;
-
-    switch (name) {
-        case "hover":
-            tone(700, 0.04, "square", 0.04);
-            break;
-
-        case "click":
-            tone(300, 0.07, "square", 0.12);
-            break;
-
-        case "slider":
-            tone(500, 0.025, "square", 0.035);
-            break;
-
-        case "correct":
-            tone(600, 0.09);
-            tone(900, 0.12, "square", 0.12, 0.09);
-            break;
-
-        case "error":
-            tone(180, 0.2, "sawtooth", 0.16);
-            tone(120, 0.25, "sawtooth", 0.12, 0.12);
-            break;
-
-        case "detect":
-            tone(850, 0.08, "sine", 0.12);
-            break;
-
-        case "type":
-            tone(450 + Math.random() * 150, 0.025, "square", 0.035);
-            break;
-
-        case "paste":
-            tone(150, 0.12, "sawtooth", 0.12);
-            tone(90, 0.18, "square", 0.1, 0.1);
-            break;
-
-        case "check":
-            tone(650, 0.05, "square", 0.1);
-            break;
-
-        case "uncheck":
-            tone(250, 0.15, "sawtooth", 0.12);
-            break;
-
-        case "captchaSelect":
-            tone(750, 0.05, "square", 0.08);
-            break;
-
-        case "refresh":
-            tone(900, 0.08, "sawtooth", 0.1);
-            tone(300, 0.18, "sawtooth", 0.1, 0.1);
-            break;
-
-        case "captchaFail":
-            tone(220, 0.2, "sawtooth", 0.15);
-            tone(160, 0.25, "sawtooth", 0.15, 0.15);
-            break;
-
-        case "captchaPass":
-            tone(500, 0.1);
-            tone(700, 0.1, "square", 0.12, 0.12);
-            tone(1000, 0.18, "square", 0.12, 0.24);
-            break;
-
-        case "uploadTick":
-            tone(400, 0.05, "sine", 0.07);
-            break;
-
-        case "uploadDone":
-            tone(500, 0.12);
-            tone(750, 0.12, "square", 0.12, 0.13);
-            tone(1000, 0.2, "square", 0.12, 0.26);
-            break;
-
-        case "expire":
-            tone(400, 0.3, "sawtooth", 0.15);
-            tone(250, 0.4, "sawtooth", 0.15, 0.2);
-            tone(100, 0.6, "sawtooth", 0.15, 0.45);
-            break;
-
-        case "movement":
-            tone(900, 0.12, "square", 0.12);
-            tone(500, 0.15, "square", 0.12, 0.15);
-            break;
-
-        case "alarm":
-            tone(700, 0.15, "square", 0.12);
-            tone(450, 0.15, "square", 0.12, 0.18);
-            break;
-
-        case "escape":
-            tone(300, 0.08, "sawtooth", 0.1);
-            tone(650, 0.08, "sawtooth", 0.1, 0.08);
-            break;
-
-        case "dialog":
-            tone(250, 0.25, "sawtooth", 0.12);
-            tone(400, 0.3, "sawtooth", 0.12, 0.2);
-            break;
-
-        case "cancel":
-            tone(300, 0.15, "square", 0.12);
-            tone(180, 0.25, "square", 0.12, 0.15);
-            break;
-
-        case "reveal":
-            tone(300, 0.2, "sawtooth", 0.12);
-            tone(500, 0.2, "square", 0.12, 0.2);
-            tone(800, 0.35, "square", 0.12, 0.4);
-            break;
-    }
-}
-
-// Unlock audio after the first user interaction.
-document.addEventListener("pointerdown", unlockAudio, { once: true });
-document.addEventListener("keydown", unlockAudio, { once: true });
-
 const $ = (s) => document.querySelector(s);
 
 let left = 300;
@@ -257,10 +88,7 @@ function roll() {
         $("#d").textContent = r.value;
     };
 
-    r.oninput = () => {
-    paint();
-    playSound("slider");
-};
+    r.oninput = paint;
 
     r.onchange = () => {
         if (!slipped && typed.length % 2) {
@@ -316,7 +144,6 @@ function upload() {
 
     fileInput.onchange = () => {
         selectedFile = fileInput.files[0];
-        if (selectedFile) playSound("detect");
 
         if (selectedFile) {
             $("#filename").textContent = selectedFile.name;
@@ -338,7 +165,6 @@ function upload() {
 
         interval = setInterval(() => {
             progress += Math.floor(Math.random() * 15) + 5;
-            playSound("uploadTick");
 
             if (progress >= 100) {
                 progress = 100;
@@ -346,7 +172,6 @@ function upload() {
 
                 $("#progress").textContent = "100%";
                 $("#status").textContent = "UPLOAD COMPLETE. FILE ACCEPTED.";
-                playSound("uploadDone");
 
                 say("WE HAVE RECEIVED YOUR FILE. THANK YOU.");
                 later(pledge, 1500);
