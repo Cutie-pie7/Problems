@@ -1,0 +1,30 @@
+:root{color-scheme:light;--bg:#e7ecf3;--card:#fff;--ink:#14213d;--mute:#55627a;--mark:#ffe14d;--red:#c8102e;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#101829;--card:#18233a;--ink:#eef2fa;--mute:#a9b5cc;--red:#ff6b7a}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#101829;--card:#18233a;--ink:#eef2fa;--mute:#a9b5cc;--red:#ff6b7a}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 'Libre Franklin',system-ui,sans-serif}
+main{max-width:520px;margin:auto;padding:20px 16px}
+#timer{font-weight:600}
+#clock{font-size:1.75rem;font-weight:900;color:var(--red);margin-left:8px;font-variant-numeric:tabular-nums}
+.mute{color:var(--mute);font-size:.85rem}
+section{background:var(--card);border-top:8px solid var(--ink);padding:20px;margin-top:16px;min-height:300px}
+h2{margin:0 0 8px;line-height:1.2}
+button{font:600 1rem 'Libre Franklin',system-ui,sans-serif;padding:12px 18px;border:0;background:var(--ink);color:var(--card);cursor:pointer}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+#msg{min-height:3em;font-weight:600;color:var(--red)}
+input[type=range]{width:100%}
+.big{font-size:2.5rem;font-weight:900;font-variant-numeric:tabular-nums}
+progress{width:100%;height:24px}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin:12px 0}
+.grid button{aspect-ratio:1.4;background:var(--bg)}
+.grid button[aria-pressed=true]{background:var(--mark)}
+#arena{position:relative;height:240px}
+#go{position:absolute;left:35%;top:40%;transition:left .12s,top .12s}
+.stamp{display:inline-block;border:6px solid var(--red);color:var(--red);padding:4px 14px;font-size:clamp(1.8rem,9vw,3rem);font-weight:900;transform:rotate(-6deg);margin:12px 0}
+dialog{background:var(--card);color:var(--ink);border:4px solid var(--ink);max-width:340px}
+dialog button{margin:4px}
+#t{font:inherit;padding:10px;width:100%}
+#go{z-index:1}
+.decoy{position:absolute}
+#lane{position:relative;height:150px}
+#lane button{position:absolute;left:30%;top:35%;transition:left .12s,top .12s}
