@@ -126,43 +126,199 @@ function terms(){
 
 
 
+
 function captcha(){
- let ok=0;
+ const images = [
+ {name:'person_mugshot',human:1,face:1,anomaly:0,nonliving:0},
+ {name:'hooded_person',human:1,face:0,anomaly:1,nonliving:0},
+ {name:'hallway_figure',human:1,face:0,anomaly:1,nonliving:0},
+ {name:'empty_chair',human:0,face:0,anomaly:0,nonliving:1},
+ {name:'cctv_camera',human:0,face:0,anomaly:0,nonliving:1},
+ {name:'haunted_house',human:0,face:0,anomaly:1,nonliving:1},
+ {name:'tree',human:0,face:0,anomaly:0,nonliving:0},
+ {name:'smiling_computer',human:0,face:1,anomaly:1,nonliving:1},
+ {name:'moon_clouds',human:0,face:0,anomaly:0,nonliving:1},
+ {name:'black_cat',human:0,face:0,anomaly:0,nonliving:0},
+ {name:'hooded_entity',human:1,face:0,anomaly:1,nonliving:0},
+ {name:'skull',human:0,face:0,anomaly:0,nonliving:1},
+ {name:'open_door',human:0,face:0,anomaly:0,nonliving:1},
+ {name:'mountains',human:0,face:0,anomaly:0,nonliving:1},
+ {name:'censored_face',human:0,face:1,anomaly:1,nonliving:0},
+ {name:'faceless_person',human:1,face:0,anomaly:1,nonliving:0},
+ {name:'rain_window',human:0,face:0,anomaly:0,nonliving:1},
+ {name:'antler_skull',human:0,face:0,anomaly:1,nonliving:1},
+ {name:'potted_plant',human:0,face:0,anomaly:0,nonliving:0},
+ {name:'watching_eye',human:0,face:1,anomaly:1,nonliving:1}
+];
 
- show('HUMAN VERIFICATION',
- '<p id="q">SELECT ALL SQUARES CONTAINING YOURSELF.</p><div class="grid">' +
- '<button aria-pressed="false" aria-label="Unknown square"></button>'.repeat(9) +
- '</div><button id="n">VERIFY</button>');
+const challenges=[
+ {
+  title:'CHALLENGE 01 / 04',
+  question:'SELECT ALL IMAGES CONTAINING A HUMAN.',
+  key:'human'
+ },
+ {
+  title:'CHALLENGE 02 / 04',
+  question:'SELECT ALL IMAGES CONTAINING A FACE.',
+  key:'face'
+ },
+ {
+ title:'CHALLENGE 03 / 04',
+ question:'SELECT ALL IMAGES CONTAINING NON-LIVING THINGS.',
+ key:'nonliving'
+},
+ {
+ title:'CHALLENGE 04 / 04',
+ question:'SELECT ALL IMAGES CONTAINING A FACE, HUMAN OR OTHERWISE.',
+ key:'face'
+}
+];
 
- const g=[...document.querySelectorAll('.grid button')];
+ let round=0;
+ let previous=[];
+ let current=[];
+ let selected=new Set();
+ let locked=false;
 
- g.forEach((b,i)=>{
-  b.onclick=()=>{
-   b.setAttribute('aria-pressed',
-    b.getAttribute('aria-pressed')!=='true');
+ function shuffle(arr){
+  return [...arr].sort(()=>Math.random()-.5);
+ }
 
-   if(i===4){
-    say('WHY DID YOU SELECT THAT ONE?');
-   }
+ function createRound(){
+  selected.clear();
+
+  if(round===1){
+   current=shuffle(images.filter(x=>!previous.includes(x.name))).slice(0,9);
+  }else{
+   current=shuffle(images).slice(0,9);
+  }
+
+  if(round===0){
+   previous=current.map(x=>x.name);
+  }
+ }
+
+ function render(){
+  const challenge=challenges[round];
+
+  show('HUMAN VERIFICATION',
+   '<div class="captcha-box">' +
+    '<div class="captcha-top">' +
+     '<span>'+challenge.title+'</span>' +
+     '<span>TIME IS RUNNING.</span>' +
+    '</div>' +
+    '<p class="captcha-question">'+challenge.question+'</p>' +
+    '<p class="captcha-hint">CLICK ALL THAT APPLY.</p>' +
+    '<div class="captcha-grid" id="captchaGrid"></div>' +
+    '<p class="captcha-status" id="captchaStatus">0 IMAGES SELECTED.</p>' +
+    '<div class="captcha-actions">' +
+     '<button id="refreshCaptcha">REFRESH IMAGES</button>' +
+     '<button id="verifyCaptcha">VERIFY SELECTION</button>' +
+    '</div>' +
+    '<p class="captcha-footer">YOUR RESPONSE IS BEING RECORDED.</p>' +
+   '</div>'
+  );
+
+  const grid=$('#captchaGrid');
+
+  current.forEach((img,i)=>{
+   const tile=document.createElement('button');
+   tile.type='button';
+   tile.className='captcha-tile';
+   tile.setAttribute('aria-label','Image '+(i+1));
+
+   const picture=document.createElement('img');
+   picture.src='captcha-images/'+img.name+'.png';
+   picture.alt='CAPTCHA image '+(i+1);
+
+   tile.appendChild(picture);
+
+   tile.onclick=()=>{
+    if(locked)return;
+
+    if(selected.has(img.name)){
+     selected.delete(img.name);
+     tile.classList.remove('selected');
+    }else{
+     selected.add(img.name);
+     tile.classList.add('selected');
+    }
+
+    $('#captchaStatus').textContent=
+     selected.size+' IMAGES SELECTED.';
+   };
+
+   grid.appendChild(tile);
+  });
+
+  $('#refreshCaptcha').onclick=()=>{
+   if(locked)return;
+   createRound();
+   render();
+   say('IMAGES REPLACED. TRY AGAIN.');
   };
- });
 
- $('#n').onclick=()=>{
-  if(g.some(b=>b.getAttribute('aria-pressed')==='true')){
-   fail('INCORRECT. WE COULD NOT FIND YOU.');
-   g.forEach(b=>b.setAttribute('aria-pressed',false));
+  $('#verifyCaptcha').onclick=verify;
+ }
+
+ function verify(){
+  if(locked)return;
+
+  const key=challenges[round].key;
+
+  let correct=[];
+
+  if(key==='memory'){
+   correct=current.map(x=>x.name);
+  }else{
+   correct=current.filter(x=>x[key]===1).map(x=>x.name);
   }
-  else if(!ok++){
-   $('#q').textContent='SELECT ALL SQUARES CONTAINING YOUR LAST MEMORY.';
-   say('THAT WAS NOT THE ANSWER WE EXPECTED.');
+
+  const answer=[...selected].sort();
+  const expected=[...correct].sort();
+
+  const passed=
+   answer.length===expected.length&&
+   answer.every((x,i)=>x===expected[i]);
+
+  if(!passed){
+   selected.clear();
+   say([
+    'INCORRECT. WE SAW WHAT YOU MISSED.',
+    'MEMORY FAILURE. THAT IS CONCERNING.',
+    'YOU FAILED TO RECOGNISE A FACE.',
+    'YOU SELECTED THE WRONG REALITY.'
+   ][round]);
+
+   createRound();
+   render();
+   return;
   }
-  else if(!expired){
-   expired=true;
-   say('VERIFICATION COMPLETE. SESSION TERMINATED.');
-   later(expire,1500);
-  }
-  else still();
- };
+
+  locked=true;
+  say('ANSWER ACCEPTED. DO NOT CELEBRATE.');
+
+  setTimeout(()=>{
+   round++;
+
+   if(round<4){
+    locked=false;
+    createRound();
+    render();
+   }else{
+    say('ALL FOUR CHALLENGES COMPLETE.');
+    if(!expired){
+     expired=true;
+     later(expire,1500);
+    }else{
+     later(still,1500);
+    }
+   }
+  },1200);
+ }
+
+ createRound();
+ render();
 }
 
 
@@ -171,31 +327,36 @@ function pledge(){
  let helped=0,armed=true;
 
  show('IDENTITY DECLARATION',
- '<p>TYPE THE FOLLOWING: <b>I DID THIS MYSELF</b></p><p>DO NOT COPY. WE ARE WATCHING.</p><input id="t" autocomplete="off" aria-label="Declaration"><p><button id="n">CONFIRM IDENTITY</button></p>');
+ '<p>TYPE THE FOLLOWING: <b>I DID THIS MYSELF</b></p>' +
+ '<p>DO NOT COPY. WE ARE WATCHING.</p>' +
+ '<input id="t" autocomplete="off" aria-label="Declaration">' +
+ '<p><button id="n">CONFIRM IDENTITY</button></p>');
 
  const t=$('#t');
 
  t.onpaste=e=>{
   e.preventDefault();
-  say('COPYING DETECTED. INTERESTING.');
+  say('Nice try.');
  };
 
  t.oninput=()=>{
-  if(t.value.length<15)armed=true;
-  else if(armed&&helped<3){
+  if(t.value.length<15){
+   armed=true;
+  }
+  else if(armed&&helped<2){
    armed=false;
 
    t.value=[
-    'I DID THIS MYSELF',
-    'YOU DID NOT WRITE THIS',
-    'WE KNOW WHO DID'
+    'I copied this from That Nerd',
+    'That Nerd did this, not me'
    ][helped];
 
    say([
-    'AUTOCORRECT HAS BEEN ENABLED.',
-    'THAT IS NOT WHAT YOU TYPED.',
-    'STOP PRETENDING.'
-   ][helped++]);
+    'Autocorrect fixed it for you.',
+    'Autocorrect fixed it again.'
+   ][helped]);
+
+   helped++;
   }
  };
 
@@ -204,9 +365,12 @@ function pledge(){
    say('DECLARATION ACCEPTED. WE WILL VERIFY THAT.');
    later(terms,1500);
   }
-  else fail('FALSE DECLARATION DETECTED.');
+  else{
+   fail('Honesty check failed. Type it exactly.');
+  }
  };
 }
+
 
 
 function expire(){
@@ -237,7 +401,7 @@ function submit(){
  b.onclick=()=>dodges<12?flee():$('#ask').showModal();
 }
 
-setInterval(()=>{if(!done)$('#nag').textContent=['YOUR CLASSMATE SUBMITTED 3 DAYS AGO.','PROFESSOR IS WATCHING.','BATTERY LEVEL: 4%.','SYSTEM UPDATE PENDING.','GROUP MEMBER: "SEND ME YOUR ASSIGNMENT."','YOU HAVE BEEN HERE BEFORE.'][Math.random()*6|0]},7000);
+
 
 $('#a').onclick=()=>{$('#ask').close();fail('SUBMISSION CANCELLED. WE WILL TRY AGAIN.')};
 $('#b').onclick=()=>{if(!sure++){$('#ask b').textContent='WOULD YOU LIKE TO UNDO NOT CANCELLING?';$('#ask').append($('#a'))}else reveal()};
